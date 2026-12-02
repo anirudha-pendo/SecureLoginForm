@@ -1,12 +1,14 @@
 namespace secureLoginForm
 {
     using System;
+    using System.Collections.Generic;
     using System.Data.SqlClient;
     using System.Security.Cryptography;
     using System.Text;
     using System.Windows.Forms;
     using System.Data;
     using Microsoft.Data.SqlClient;
+    using Pendo.Desktop;
 
     public partial class Form1 : Form
     {
@@ -82,6 +84,12 @@ namespace secureLoginForm
                                 resetCmd.Parameters.AddWithValue("@username", username);
                                 resetCmd.ExecuteNonQuery();
                             }
+
+                            PendoSdk.Identify(username, visitorMetadata: new Dictionary<string, object?>
+                            {
+                                { "username", username },
+                                { "role", role }
+                            });
 
                             this.Hide(); 
 
