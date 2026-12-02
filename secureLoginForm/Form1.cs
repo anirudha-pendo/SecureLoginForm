@@ -52,6 +52,15 @@ namespace secureLoginForm
                         if (!reader.Read())
                         {
                             lblMessage.Text = "User not found.";
+
+                            // Track Event: login rejected because the username doesn't exist.
+                            // There is no known user, so the event is sent as "system".
+                            PendoTracker.Track("desktop_login_failed", "system", new Dictionary<string, object>
+                            {
+                                ["failure_reason"] = "user_not_found",
+                                ["failed_attempts"] = 0,
+                                ["account_locked"] = false
+                            });
                             return;
                         }
 
@@ -67,6 +76,14 @@ namespace secureLoginForm
                         if (lockoutTime.HasValue && lockoutTime.Value > DateTime.Now)
                         {
                             lblMessage.Text = $"Account locked. Try again at {lockoutTime.Value}.";
+
+                            // Track Event: login rejected because the account is still locked.
+                            PendoTracker.Track("desktop_login_failed", username, new Dictionary<string, object>
+                            {
+                                ["failure_reason"] = "account_locked",
+                                ["failed_attempts"] = failedAttempts,
+                                ["account_locked"] = true
+                            });
                             return;
                         }
 
@@ -82,6 +99,14 @@ namespace secureLoginForm
                                 resetCmd.Parameters.AddWithValue("@username", username);
                                 resetCmd.ExecuteNonQuery();
                             }
+
+                            // Track Event: password matched and failed attempts were reset.
+                            // Sent before Form3 or Form4 opens, because ShowDialog blocks.
+                            PendoTracker.Track("desktop_login_succeeded", username, new Dictionary<string, object>
+                            {
+                                ["role"] = role,
+                                ["prior_failed_attempts"] = failedAttempts
+                            });
 
                             this.Hide(); 
 
@@ -125,6 +150,15 @@ namespace secureLoginForm
                                     updateCmd.ExecuteNonQuery();
                                 }
                             }
+
+                            // Track Event: login rejected because the password is wrong.
+                            // Reports the attempt count and whether this attempt locked the account.
+                            PendoTracker.Track("desktop_login_failed", username, new Dictionary<string, object>
+                            {
+                                ["failure_reason"] = "invalid_password",
+                                ["failed_attempts"] = failedAttempts,
+                                ["account_locked"] = failedAttempts >= 3
+                            });
                         }
                     }
                 }

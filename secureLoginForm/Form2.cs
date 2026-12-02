@@ -16,6 +16,10 @@ namespace secureLoginForm
     public partial class Form2 : Form
     {
         string connectionString = @"Data Source=(LocalDB)\MSSQLLocalDB;AttachDbFilename=C:\Users\pc\source\repos\secureLoginForm\secureLoginForm\Database1.mdf;Integrated Security=True";
+
+        // Number of Create account clicks on this form, including ones that failed validation.
+        private int validationAttempts = 0;
+
         public Form2()
         {
             InitializeComponent();
@@ -31,6 +35,8 @@ namespace secureLoginForm
 
         private void btnCreateAccount_Click(object sender, EventArgs e)
         {
+            validationAttempts++;
+
             string username = txtNewUsername.Text;
             string password = txtNewPassword.Text;
             string email = txtEmail.Text;
@@ -77,6 +83,14 @@ namespace secureLoginForm
 
                 cmd.ExecuteNonQuery();
             }
+
+            // Track Event: the INSERT into tb_log succeeded. Email, age, and phone
+            // values are intentionally not sent. The INSERT always stores the 'user' role.
+            PendoTracker.Track("desktop_registration_completed", username, new Dictionary<string, object>
+            {
+                ["role"] = "user",
+                ["validation_attempts"] = validationAttempts
+            });
 
             MessageBox.Show("Registration successful!");
             this.Close();
